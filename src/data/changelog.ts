@@ -21,6 +21,7 @@ export const changelog: ChangelogEntry[] = [
       "Expanded hourly to a full 24 hours with wind speeds, horizontal snap scrolling, and better tablet/mobile behavior.",
       "Separated Weather Alerts into Warning, Watch, and Advisory classes and added NWS safety instructions.",
       "Improved mobile and tablet touch targets, text contrast, monthly layout, and expanded radar controls.",
+      "Added 36 transparent Zae mascot illustrations and wired the hero art to the current condition, local season, and temperature band.",
     ],
   },
   {

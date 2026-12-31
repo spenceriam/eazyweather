@@ -1,5 +1,6 @@
 import { useIsDarkTheme } from "../hooks/useIsDarkTheme";
 import { toFahrenheit } from "../utils/weatherHelpers";
+import { getMascotPath } from "../utils/mascotUtils";
 import type { CurrentConditions, HourlyForecast } from "../types/weather";
 
 interface HeroProps {
@@ -22,6 +23,7 @@ type ConditionFamily =
   | "rain"
   | "tstorm"
   | "snow"
+  | "mix"
   | "fog"
   | "wind";
 
@@ -40,6 +42,7 @@ const FAMILIES: Record<ConditionFamily, FamilySpec> = {
   rain: { label: "Rain", art: "zae_rainy_t", bg: "#D6DEE3", bgD: "#18232C" },
   tstorm: { label: "Thunderstorms", art: "zae_rainy_t", bg: "#CCD6DD", bgD: "#161F27" },
   snow: { label: "Snow", art: "zae_snowsleet_t", bg: "#E3E9ED", bgD: "#1C2630" },
+  mix: { label: "Wintry mix", art: "zae_snowsleet_t", bg: "#E3E9ED", bgD: "#1C2630" },
   fog: { label: "Fog", art: "zae_cloud_cold_t", bg: "#E0E3E3", bgD: "#1C2328" },
   wind: { label: "Windy", art: "zae_cloud_cold_t", bg: "#DAE4E9", bgD: "#192630" },
 };
@@ -48,7 +51,7 @@ function classifyConditionFamily(text: string): ConditionFamily {
   const lower = text.toLowerCase();
 
   if (lower.includes("thunderstorm") || lower.includes("t-storm")) return "tstorm";
-  if (lower.includes("sleet") || lower.includes("freezing rain") || lower.includes("ice")) return "snow";
+  if (lower.includes("sleet") || lower.includes("freezing rain") || lower.includes("ice")) return "mix";
   if (lower.includes("rain") || lower.includes("shower")) return "rain";
   if (lower.includes("snow") || lower.includes("flurr")) return "snow";
   if (lower.includes("fog") || lower.includes("mist") || lower.includes("haze")) return "fog";
@@ -129,8 +132,16 @@ export function Hero({ currentConditions, isDaytime, timezone, hourlyForecast = 
     ? classifyConditionFamily(currentConditions.textDescription)
     : "cloudy";
   const spec = FAMILIES[family];
-
-  const artSrc = coverageGap ? "/assets/zae_cloud_cold_t.png" : `/assets/${spec.art}.png`;
+  const tempF =
+    currentConditions?.temperature != null
+      ? toFahrenheit(currentConditions.temperature, currentConditions.temperatureUnit)
+      : null;
+  const useGeneratedMascot = !coverageGap && currentConditions != null && tempF != null;
+  const artSrc = coverageGap
+    ? "/assets/zae_cloud_cold_t.png"
+    : useGeneratedMascot
+      ? getMascotPath(currentConditions.textDescription, tempF, timezone)
+      : `/assets/${spec.art}.png`;
   const tint = coverageGap ? FAMILIES.cloudy : spec;
   const bandStyle = {
     background: `linear-gradient(180deg, ${isDark ? tint.bgD : tint.bg} 0%, var(--bg) 100%)`,
@@ -209,9 +220,13 @@ export function Hero({ currentConditions, isDaytime, timezone, hourlyForecast = 
 
         <img
           src={artSrc}
-          alt="Zae the EazyWeather duck"
+          alt={`Zae the EazyWeather duck — ${spec.label}`}
           className="h-[92px] md:h-[150px] w-auto block flex-none"
           style={{ filter: "drop-shadow(0 8px 12px rgba(0,0,0,.18))" }}
+          onError={(e) => {
+            e.currentTarget.onerror = null;
+            e.currentTarget.src = `/assets/${spec.art}.png`;
+          }}
         />
         </div>
       </div>
