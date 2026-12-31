@@ -674,6 +674,8 @@ export async function getAllWeatherData(
             : undefined, // Convert Pa to inches of mercury
           precipitationLastHour: props.precipitationLastHour?.value,
           snowDepth: props.snowDepth?.value, // Already in inches
+          visibilityMiles:
+            props.visibility?.value != null ? props.visibility.value * 0.000621371 : undefined,
           sunriseTime: props.sunriseTime,
           sunsetTime: props.sunsetTime,
           timezone: timezone, // Include timezone for time formatting
@@ -935,9 +937,8 @@ function classifyAlertSeverity(
 ): AlertSeverityClass {
   const lowerEvent = event.toLowerCase();
   if (lowerEvent.includes("warning")) return "warning";
-  if (lowerEvent.includes("watch") || lowerEvent.includes("advisory")) {
-    return "advisory";
-  }
+  if (lowerEvent.includes("watch")) return "watch";
+  if (lowerEvent.includes("advisory")) return "advisory";
   return severity === "Extreme" || severity === "Severe"
     ? "warning"
     : "advisory";
@@ -970,6 +971,7 @@ export async function getActiveAlerts(
         severityClass: classifyAlertSeverity(event, severity),
         headline: (props.headline as string) || event,
         description: (props.description as string) || "",
+        instruction: (props.instruction as string) || undefined,
         areaDesc,
         counties: areaDesc
           ? areaDesc

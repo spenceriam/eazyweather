@@ -22,8 +22,8 @@ body {
     --ink2: #26333a;
     --body: #46545c;
     --soft: #5a6870;
-    --mut: #8a9299;
-    --mut2: #7c8a93;
+    --mut: #66737b;
+    --mut2: #5f6c75;
     --chip: #f5f1e2;
     --panel: #fbfaf5;
     --brand: #364247;
@@ -65,8 +65,8 @@ body[data-theme="dark"] {
     --ink2: #e7ecef;
     --body: #c3cfd7;
     --soft: #93a3ad;
-    --mut: #7c8a93;
-    --mut2: #93a3ad;
+    --mut: #9aa8b3;
+    --mut2: #a7b4be;
     --chip: #212b33;
     --panel: #161e24;
     --brand: #3e6e93;
@@ -111,6 +111,38 @@ body {
 
 .night-map-base {
     filter: brightness(0.62) contrast(1.15) saturate(0.85);
+}
+
+
+/* Radar basemap styling (keyless OSM tiles) + continuous frame crossfade */
+.radar-map-light .leaflet-tile-pane {
+    filter: grayscale(0.9) brightness(1.08) contrast(0.78) saturate(0.35);
+}
+
+.radar-map-dark .leaflet-tile-pane {
+    filter: invert(1) hue-rotate(180deg) brightness(0.64) contrast(1.12) saturate(0.55);
+}
+
+.radar-map-light .leaflet-overlay-pane {
+    opacity: 0.8;
+}
+
+.radar-map-dark .leaflet-overlay-pane {
+    opacity: 0.84;
+}
+
+/* Keep the outgoing frame fully opaque underneath while the incoming frame
+   fades in on top, then remove the old frame. This prevents the combined
+   opacity from dipping mid-transition (the old blinking bug). */
+.radar-map .radar-tile-layer {
+    transition: opacity 140ms linear;
+    transition-delay: 140ms;
+    will-change: opacity;
+}
+
+.radar-map .leaflet-control-attribution {
+    font-size: 8px;
+    line-height: 1.35;
 }
 
 .pin-map-dark .leaflet-control-zoom a {
@@ -243,6 +275,10 @@ body {
 .weather-fog-delay-4 { animation-delay: 0.5s; }
 
 @media (prefers-reduced-motion: reduce) {
+    .radar-map .radar-tile-layer {
+        transition: none !important;
+        transition-delay: 0ms !important;
+    }
     .weather-spin-slow,
     .weather-spin-medium,
     .weather-drift-slow,

@@ -51,6 +51,18 @@ export function DetailsCard({ data }: CardBodyProps) {
     },
   ];
 
+  const feelsRaw = current.heatIndex ?? current.windChill ?? current.temperature;
+  if (feelsRaw != null) {
+    stats.push({
+      label: "Feels like",
+      value: `${Math.round(toFahrenheit(feelsRaw, current.temperatureUnit))}°`,
+    });
+  }
+
+  if (current.windGust != null) {
+    stats.push({ label: "Wind gust", value: `${Math.round(current.windGust)} mph` });
+  }
+
   if (current.relativeHumidity != null) {
     stats.push({ label: "Humidity", value: `${Math.round(current.relativeHumidity)}%` });
   }
@@ -67,6 +79,10 @@ export function DetailsCard({ data }: CardBodyProps) {
     stats.push({ label: "Pressure", value: `${current.pressureInHg.toFixed(2)} in` });
   }
 
+  if (current.visibilityMiles != null) {
+    stats.push({ label: "Visibility", value: `${current.visibilityMiles.toFixed(1)} mi` });
+  }
+
   const sunrise = formatClockTime(current.sunriseTime, data.timezone);
   if (sunrise) {
     stats.push({ label: "Sunrise", value: sunrise });
@@ -76,6 +92,8 @@ export function DetailsCard({ data }: CardBodyProps) {
   if (sunset) {
     stats.push({ label: "Sunset", value: sunset });
   }
+
+  const observedAt = formatClockTime(current.timestamp, data.timezone);
 
   // Hairline under every visual row of the 2-column grid except the last.
   const lastRowStart = stats.length - (stats.length % 2 === 0 ? 2 : 1);
@@ -98,6 +116,11 @@ export function DetailsCard({ data }: CardBodyProps) {
           </div>
         ))}
       </div>
+      {observedAt && (
+        <div className="mt-3 pt-2 border-t border-hair text-[11px] text-mut">
+          Station observation: {observedAt} local time
+        </div>
+      )}
     </div>
   );
 }

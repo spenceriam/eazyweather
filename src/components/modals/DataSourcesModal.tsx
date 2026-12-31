@@ -22,6 +22,25 @@ export function DataSourcesModal({
       description:
         "Precise sunrise and sunset times calculated from geographic coordinates",
     },
+    {
+      type: "Radar data",
+      source: "Iowa Environmental Mesonet (IEM) / NOAA",
+      url: "https://mesonet.agron.iastate.edu/GIS/ridge.phtml",
+      description:
+        "Keyless US composite radar imagery, updated every five minutes",
+    },
+    {
+      type: "Map tiles",
+      source: "OpenStreetMap",
+      url: "https://www.openstreetmap.org/copyright",
+      description: "Basemap tiles used behind the radar layer",
+    },
+    {
+      type: "Historical weather data",
+      source: "Open-Meteo",
+      url: "https://open-meteo.com",
+      description: "Historical data used to estimate the monthly outlook",
+    },
   ];
 
   return (

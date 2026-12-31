@@ -71,6 +71,22 @@ export function PrivacyModal({
               <strong>Sunrise-Sunset.org:</strong> Precise sunrise and sunset
               times calculated from geographic coordinates
             </li>
+            <li>
+              <strong>Iowa Environmental Mesonet (IEM) / NOAA:</strong> US
+              composite radar imagery
+            </li>
+            <li>
+              <strong>OpenStreetMap:</strong> Radar basemap tiles and map
+              attribution
+            </li>
+            <li>
+              <strong>Open-Meteo:</strong> Historical weather data used for the
+              monthly outlook
+            </li>
+            <li>
+              <strong>Google Analytics:</strong> Basic usage analytics, when
+              enabled
+            </li>
           </ul>
         </div>
 

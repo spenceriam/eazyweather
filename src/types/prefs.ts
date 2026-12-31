@@ -80,7 +80,7 @@ export const DEFAULT_CARD_LAYOUT: CardLayout = {
   },
   spans: {
     hourly: "full",
-    days: 1,
+    days: "full",
     radar: 1,
     details: 1,
     monthly: "full",
@@ -93,5 +93,5 @@ export const DEFAULT_CARD_LAYOUT: CardLayout = {
   },
   columns: 2,
   hourlyVariant: "chips",
-  sevenDayVariant: "rows",
+  sevenDayVariant: "columns",
 };

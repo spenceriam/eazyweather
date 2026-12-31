@@ -1,11 +1,13 @@
 import { useIsDarkTheme } from "../hooks/useIsDarkTheme";
 import { toFahrenheit } from "../utils/weatherHelpers";
-import type { CurrentConditions } from "../types/weather";
+import { getMascotPath } from "../utils/mascotUtils";
+import type { CurrentConditions, HourlyForecast } from "../types/weather";
 
 interface HeroProps {
   currentConditions: CurrentConditions | null;
   isDaytime: boolean;
   timezone: string;
+  hourlyForecast?: HourlyForecast[];
   /** Non-US coverage gap: hero shows the "No forecast yet" variant instead of numbers. */
   coverageGap?: boolean;
 }
@@ -21,6 +23,7 @@ type ConditionFamily =
   | "rain"
   | "tstorm"
   | "snow"
+  | "mix"
   | "fog"
   | "wind";
 
@@ -39,6 +42,7 @@ const FAMILIES: Record<ConditionFamily, FamilySpec> = {
   rain: { label: "Rain", art: "zae_rainy_t", bg: "#D6DEE3", bgD: "#18232C" },
   tstorm: { label: "Thunderstorms", art: "zae_rainy_t", bg: "#CCD6DD", bgD: "#161F27" },
   snow: { label: "Snow", art: "zae_snowsleet_t", bg: "#E3E9ED", bgD: "#1C2630" },
+  mix: { label: "Wintry mix", art: "zae_snowsleet_t", bg: "#E3E9ED", bgD: "#1C2630" },
   fog: { label: "Fog", art: "zae_cloud_cold_t", bg: "#E0E3E3", bgD: "#1C2328" },
   wind: { label: "Windy", art: "zae_cloud_cold_t", bg: "#DAE4E9", bgD: "#192630" },
 };
@@ -47,7 +51,7 @@ function classifyConditionFamily(text: string): ConditionFamily {
   const lower = text.toLowerCase();
 
   if (lower.includes("thunderstorm") || lower.includes("t-storm")) return "tstorm";
-  if (lower.includes("sleet") || lower.includes("freezing rain") || lower.includes("ice")) return "snow";
+  if (lower.includes("sleet") || lower.includes("freezing rain") || lower.includes("ice")) return "mix";
   if (lower.includes("rain") || lower.includes("shower")) return "rain";
   if (lower.includes("snow") || lower.includes("flurr")) return "snow";
   if (lower.includes("fog") || lower.includes("mist") || lower.includes("haze")) return "fog";
@@ -81,21 +85,63 @@ function formatDateLine(timezone: string): string {
   }
 }
 
+
+function formatHourInTimezone(iso: string, timezone: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  try {
+    return date.toLocaleTimeString("en-US", { hour: "numeric", timeZone: timezone });
+  } catch {
+    return date.toLocaleTimeString("en-US", { hour: "numeric" });
+  }
+}
+
+function nextPrecipSummary(hours: HourlyForecast[], timezone: string): string | null {
+  if (hours.length === 0) return null;
+  const now = Date.now();
+  const windowEnd = now + 12 * 60 * 60 * 1000;
+  const upcoming = hours.filter((hour) => {
+    const t = new Date(hour.startTime).getTime();
+    return !Number.isNaN(t) && t >= now - 60 * 60 * 1000 && t <= windowEnd;
+  });
+  const hit = upcoming.find((hour) => (hour.probabilityOfPrecipitation?.value ?? 0) >= 20);
+  if (!hit) return "No precipitation expected in the next 12 hours";
+  const chance = Math.round(hit.probabilityOfPrecipitation?.value ?? 0);
+  const lower = hit.shortForecast.toLowerCase();
+  const kind =
+    lower.includes("snow") || lower.includes("flurr")
+      ? "Snow"
+      : lower.includes("sleet") || lower.includes("freezing") || lower.includes("ice")
+        ? "Ice"
+        : "Rain";
+  const t = new Date(hit.startTime).getTime();
+  const when = t <= now + 30 * 60 * 1000 ? "now" : `around ${formatHourInTimezone(hit.startTime, timezone)}`;
+  return `${kind} possible ${when} · ${chance}%`;
+}
+
 /**
  * Hero band per the design: date line, big serif numeral with a small degree
  * symbol, condition label + sub line to the RIGHT of the numeral, and the Zae
  * art on the far side of a centered group (96px gap on desktop). NWS station
  * observations arrive in Celsius — everything shown here is converted to F.
  */
-export function Hero({ currentConditions, isDaytime, timezone, coverageGap = false }: HeroProps) {
+export function Hero({ currentConditions, isDaytime, timezone, hourlyForecast = [], coverageGap = false }: HeroProps) {
   const isDark = useIsDarkTheme();
 
   const family = currentConditions
     ? classifyConditionFamily(currentConditions.textDescription)
     : "cloudy";
   const spec = FAMILIES[family];
-
-  const artSrc = coverageGap ? "/assets/zae_cloud_cold_t.png" : `/assets/${spec.art}.png`;
+  const tempF =
+    currentConditions?.temperature != null
+      ? toFahrenheit(currentConditions.temperature, currentConditions.temperatureUnit)
+      : null;
+  const useGeneratedMascot = !coverageGap && currentConditions != null && tempF != null;
+  const artSrc = coverageGap
+    ? "/assets/zae_cloud_cold_t.png"
+    : useGeneratedMascot
+      ? getMascotPath(currentConditions.textDescription, tempF, timezone)
+      : `/assets/${spec.art}.png`;
   const tint = coverageGap ? FAMILIES.cloudy : spec;
   const bandStyle = {
     background: `linear-gradient(180deg, ${isDark ? tint.bgD : tint.bg} 0%, var(--bg) 100%)`,
@@ -104,6 +150,10 @@ export function Hero({ currentConditions, isDaytime, timezone, coverageGap = fal
   let tempText = "—";
   let label = "No forecast yet";
   let sub = "This region isn't covered by our current data source — radar below still works";
+  const nextPrecip =
+    !coverageGap && currentConditions && currentConditions.temperature != null
+      ? nextPrecipSummary(hourlyForecast, timezone)
+      : null;
 
   if (!coverageGap && currentConditions && currentConditions.temperature != null) {
     const unit = currentConditions.temperatureUnit;
@@ -140,9 +190,12 @@ export function Hero({ currentConditions, isDaytime, timezone, coverageGap = fal
 
   return (
     <div style={bandStyle}>
-      <div className="max-w-[1264px] mx-auto flex items-center justify-between md:justify-center gap-3 md:gap-24 px-4 pt-3.5 pb-1.5 md:px-12 md:pt-[22px] md:pb-2.5">
+      <div className="max-w-[1264px] mx-auto px-4 pt-3.5 pb-1.5 md:px-12 md:pt-[22px] md:pb-2.5">
+        <div className="text-[12px] md:text-[12.5px] font-semibold text-soft mb-1.5 md:mb-2.5 whitespace-nowrap overflow-hidden text-ellipsis">
+          {formatDateLine(timezone)}
+        </div>
+        <div className="flex items-center justify-between md:justify-center gap-3 md:gap-24">
         <div className="flex-1 md:flex-none min-w-0">
-          <div className="text-[12.5px] font-semibold text-soft mb-2.5">{formatDateLine(timezone)}</div>
           <div className="flex items-start">
             <span
               className="font-serif text-ink text-[58px] md:text-[84px]"
@@ -158,16 +211,24 @@ export function Hero({ currentConditions, isDaytime, timezone, coverageGap = fal
             <div className="mt-1 ml-3 md:mt-[9px] md:ml-[18px] min-w-0">
               <div className="font-serif italic text-xl text-ui-body">{label}</div>
               <div className="text-[12.5px] text-soft mt-1">{sub}</div>
+              {nextPrecip && (
+                <div className="text-[12px] font-[600] text-link mt-1">{nextPrecip}</div>
+              )}
             </div>
           </div>
         </div>
 
         <img
           src={artSrc}
-          alt="Zae the EazyWeather duck"
+          alt={`Zae the EazyWeather duck — ${spec.label}`}
           className="h-[92px] md:h-[150px] w-auto block flex-none"
           style={{ filter: "drop-shadow(0 8px 12px rgba(0,0,0,.18))" }}
+          onError={(e) => {
+            e.currentTarget.onerror = null;
+            e.currentTarget.src = `/assets/${spec.art}.png`;
+          }}
         />
+        </div>
       </div>
     </div>
   );

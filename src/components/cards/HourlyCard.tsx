@@ -11,8 +11,8 @@ interface Point {
   y: number;
 }
 
-/** The design shows exactly the next 24h window: 14 hourly entries. */
-const HOURS_COUNT = 14;
+/** The card title promises the next 24 hours, so render 24 entries (NWS supplies 48). */
+const HOURS_COUNT = 24;
 
 // Meteogram geometry, from the design's meteogram construction.
 const VIEW_W = 1000;
@@ -103,14 +103,14 @@ function gridlineTemps(lo: number, hi: number): number[] {
 /** Mini segmented-toggle button style, per the design's vBtn(). */
 function vBtnStyle(selected: boolean, first: boolean): CSSProperties {
   return {
-    height: "24px",
-    padding: "0 10px",
+    height: "44px",
+    padding: "0 12px",
     border: selected ? "1px solid var(--brand)" : "1px solid var(--panelbrd)",
     borderRadius: first ? "2px 0 0 2px" : "0 2px 2px 0",
     marginLeft: first ? 0 : "-1px",
     background: selected ? "var(--brand)" : "var(--surface)",
     color: selected ? "var(--brandink)" : "var(--soft)",
-    fontSize: "11px",
+    fontSize: "12px",
     fontWeight: 600,
     cursor: "pointer",
     fontFamily: "inherit",
@@ -125,34 +125,42 @@ interface VariantContentProps {
 
 function ChipsVariant({ hours, nowIndex, timezone }: VariantContentProps) {
   return (
-    <div
-      data-hscroll
-      className="flex items-stretch mt-[2px] overflow-x-hidden max-md:overflow-x-auto max-md:pb-[4px]"
-    >
-      {hours.map((hour, index) => (
-        <div
-          key={hour.startTime}
-          className={
-            index === nowIndex
-              ? "flex-[1_1_0%] min-w-0 max-md:flex-[0_0_54px] flex flex-col items-center gap-[6px] pt-[10px] px-[2px] pb-2 rounded-control bg-chip"
-              : "flex-[1_1_0%] min-w-0 max-md:flex-[0_0_54px] flex flex-col items-center gap-[6px] pt-[10px] px-[2px] pb-2 rounded-control"
-          }
-        >
-          <span className="text-[11px] font-semibold text-mut2 whitespace-nowrap">
-            {index === nowIndex ? "Now" : formatHour(hour.startTime, timezone)}
-          </span>
-          <WeatherIcon condition={hour.shortForecast} isDaytime={hour.isDaytime} size={26} />
-          <span className="text-[13.5px] font-[650] text-ink2 tabular-nums">
-            {Math.round(hour.temperature)}&deg;
-          </span>
-          <PrecipValue
-            probability={precipProbability(hour)}
-            shortForecast={hour.shortForecast}
-            iconSize={9}
-            className="text-[10.5px] h-[13px]"
-          />
-        </div>
-      ))}
+    <div className="relative">
+      <div
+        data-hscroll
+        className="flex snap-x snap-mandatory items-stretch mt-[2px] overflow-x-auto pb-[4px] max-lg:pr-6"
+      >
+        {hours.map((hour, index) => (
+          <div
+            key={hour.startTime}
+            title={`${hour.windSpeed} wind`}
+            className={
+              index === nowIndex
+                ? "flex-[1_1_0%] min-w-0 max-lg:flex-[0_0_58px] flex snap-start flex flex-col items-center gap-[6px] pt-[10px] px-[2px] pb-2 rounded-control bg-chip"
+                : "flex-[1_1_0%] min-w-0 max-lg:flex-[0_0_58px] flex snap-start flex-col items-center gap-[6px] pt-[10px] px-[2px] pb-2 rounded-control"
+            }
+          >
+            <span className="text-xs font-semibold text-mut2 whitespace-nowrap">
+              {index === nowIndex ? "Now" : formatHour(hour.startTime, timezone)}
+            </span>
+            <WeatherIcon condition={hour.shortForecast} isDaytime={hour.isDaytime} size={26} />
+            <span className="text-[13.5px] font-[650] text-ink2 tabular-nums">
+              {Math.round(hour.temperature)}&deg;
+            </span>
+            <PrecipValue
+              probability={precipProbability(hour)}
+              shortForecast={hour.shortForecast}
+              iconSize={9}
+              className="text-[11px] h-[13px]"
+            />
+            <span className="text-[11px] text-mut whitespace-nowrap">{hour.windSpeed}</span>
+          </div>
+        ))}
+      </div>
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-surface to-transparent lg:hidden"
+      />
     </div>
   );
 }
@@ -236,7 +244,7 @@ function TrendVariant({ hours, nowIndex, timezone }: VariantContentProps) {
         </span>
       </div>
       <div data-hscroll className="max-md:overflow-x-auto" style={{ WebkitOverflowScrolling: "touch" }}>
-        <div className="min-w-0 max-md:min-w-[760px]">
+        <div className="min-w-0 max-md:min-w-[640px]">
           <div style={{ padding: "2px 8px 0" }}>
             <svg
               viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
@@ -351,7 +359,9 @@ function TrendVariant({ hours, nowIndex, timezone }: VariantContentProps) {
                 <span className="text-[10.5px] font-semibold text-mut2 whitespace-nowrap">
                   {index === nowIndex
                     ? "Now"
-                    : formatHour(hour.startTime, timezone).replace(" ", "")}
+                    : index % 2 === 0
+                      ? formatHour(hour.startTime, timezone).replace(" ", "")
+                      : ""}
                 </span>
               </div>
             ))}
