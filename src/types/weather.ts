@@ -34,6 +34,8 @@ export interface CurrentConditions {
   pressureInHg?: number;
   precipitationLastHour?: number;
   snowDepth?: number;
+  /** Station visibility converted to miles. */
+  visibilityMiles?: number;
   sunriseTime?: string;
   sunsetTime?: string;
   todayHigh?: number;

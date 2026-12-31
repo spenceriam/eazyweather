@@ -123,15 +123,16 @@ export function MonthlyCard({ data }: CardBodyProps) {
 
   return (
     <div>
-      <div className="flex items-baseline justify-between gap-2">
-        <span className="font-serif text-base font-semibold text-ink2">
-          Monthly forecast &mdash; {MONTH_NAMES[forecast.month]} {forecast.year}
-        </span>
+      <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <div className="font-serif text-base font-semibold text-ink2 whitespace-nowrap">Monthly forecast</div>
+          <div className="text-[11px] text-mut mt-0.5">{MONTH_NAMES[forecast.month]} {forecast.year}</div>
+        </div>
         <button
           type="button"
           onClick={() => setExpanded((prev) => !prev)}
           aria-expanded={expanded}
-          className="border-0 bg-transparent p-0 text-xs font-[650] text-link cursor-pointer"
+          className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap border-0 bg-transparent px-1 text-xs font-[650] text-link cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--link)]"
         >
           {expanded ? "Show this week" : "Full month →"}
         </button>
@@ -166,7 +167,7 @@ export function MonthlyCard({ data }: CardBodyProps) {
                     <WeatherIcon condition={cell.day.condition} isDaytime size={14} />
                   </span>
                   <TemperatureLabel day={cell.day} />
-                  <span className="hidden md:block max-w-full text-[10px] text-soft text-center leading-[1.2] truncate">
+                  <span className="hidden md:block max-w-full text-[10.5px] text-soft text-center leading-[1.15] line-clamp-2">
                     {cell.day.condition}
                   </span>
                 </div>

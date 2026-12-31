@@ -13,11 +13,6 @@ interface DayRow {
   high: number;
 }
 
-// Temp-bar domain from the design: lo0 = 64, span = 28.
-const DOMAIN_LOW = 64;
-const DOMAIN_SPAN = 28;
-const HOT_HIGH_THRESHOLD = 88;
-
 const WEEKDAY_FORMATTER = new Intl.DateTimeFormat("en-US", { weekday: "short" });
 
 /** The period's calendar date in its own local offset (startTime carries the NWS offset). */
@@ -80,14 +75,14 @@ function precipChance(period: ForecastPeriod): number {
 /** Mini segmented toggle button, from the design's vBtn(). */
 function toggleButtonStyle(selected: boolean, first: boolean): CSSProperties {
   return {
-    height: "24px",
-    padding: "0 10px",
+    height: "44px",
+    padding: "0 12px",
     border: `1px solid ${selected ? "var(--brand)" : "var(--panelbrd)"}`,
     borderRadius: first ? "2px 0 0 2px" : "0 2px 2px 0",
     marginLeft: first ? "0" : "-1px",
     background: selected ? "var(--brand)" : "var(--surface)",
     color: selected ? "var(--brandink)" : "var(--soft)",
-    fontSize: "11px",
+    fontSize: "12px",
     fontWeight: 600,
     cursor: "pointer",
     fontFamily: "inherit",
@@ -95,17 +90,27 @@ function toggleButtonStyle(selected: boolean, first: boolean): CSSProperties {
 }
 
 /**
- * Lo-to-hi range bar on a fixed 64-92 degree domain, per the design's
- * barStyle math. Positions are clamped to the track so out-of-domain
- * temps never overflow. The gradient warms to a hotter orange when the
- * high reaches 88.
+ * Lo-to-hi range bar positioned on the shared domain derived from the
+ * current week's lows and highs. Positions are clamped so a malformed
+ * value cannot overflow the track.
  */
-function TempRangeBar({ low, high }: { low: number; high: number }) {
-  const rawLeft = ((low - DOMAIN_LOW) / DOMAIN_SPAN) * 100;
-  const rawWidth = ((high - low) / DOMAIN_SPAN) * 100;
+function TempRangeBar({
+  low,
+  high,
+  domainLow,
+  domainSpan,
+}: {
+  low: number;
+  high: number;
+  domainLow: number;
+  domainSpan: number;
+}) {
+  const rawLeft = ((low - domainLow) / domainSpan) * 100;
+  const rawWidth = ((high - low) / domainSpan) * 100;
   const left = Math.min(100, Math.max(0, rawLeft));
   const width = Math.min(100 - left, Math.max(0, rawWidth));
-  const gradient = `linear-gradient(90deg,#86B1D4,${high >= HOT_HIGH_THRESHOLD ? "#E07B28" : "#EBA83F"})`;
+  const isHot = (high - domainLow) / domainSpan >= 0.78;
+  const gradient = `linear-gradient(90deg,#86B1D4,${isHot ? "#E07B28" : "#EBA83F"})`;
 
   return (
     <div className="relative flex-none h-[5px] rounded-full bg-barbg w-16 md:w-[120px]">
@@ -120,6 +125,11 @@ function TempRangeBar({ low, high }: { low: number; high: number }) {
 export function SevenDayCard({ data, variant, onVariantChange }: CardBodyProps) {
   const [expandedIndex, setExpandedIndex] = useState<number | null>(null);
   const rows = buildDayRows(data.forecast);
+  const minLow = rows.length > 0 ? Math.min(...rows.map((row) => row.low)) : 0;
+  const maxHigh = rows.length > 0 ? Math.max(...rows.map((row) => row.high)) : 0;
+  const pad = Math.max(2, (maxHigh - minLow) * 0.08);
+  const domainLow = Math.floor(minLow - pad);
+  const domainSpan = Math.max(10, Math.ceil(maxHigh + pad) - domainLow);
   // Stored pref values are "rows" | "columns"; anything that isn't "columns" renders as rows.
   const isRows = variant !== "columns";
 
@@ -164,10 +174,10 @@ export function SevenDayCard({ data, variant, onVariantChange }: CardBodyProps) 
         <div className="flex-1 flex flex-col justify-evenly">
           <div className="hidden md:flex items-center gap-[11px] pt-2">
             <span className="w-11 flex-none" />
-            <span className="w-[65px] flex-none text-center text-[9px] font-bold tracking-[0.08em] text-mut">
+            <span className="w-[65px] flex-none text-center text-[10px] font-bold tracking-[0.08em] text-mut">
               DAY
             </span>
-            <span className="w-[58px] flex-none pl-3 text-center text-[9px] font-bold tracking-[0.08em] text-mut">
+            <span className="w-[58px] flex-none pl-3 text-center text-[10px] font-bold tracking-[0.08em] text-mut">
               NIGHT
             </span>
           </div>
@@ -180,7 +190,7 @@ export function SevenDayCard({ data, variant, onVariantChange }: CardBodyProps) 
                   type="button"
                   onClick={() => setExpandedIndex(isExpanded ? null : index)}
                   aria-expanded={isExpanded}
-                  className="w-full flex items-center gap-[11px] py-2 text-left hover:bg-panel/40 transition-colors"
+                  className="w-full min-h-11 flex items-center gap-[11px] py-2 text-left hover:bg-panel/40 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--link)]"
                 >
                   <span className="w-11 flex-none text-[13px] font-[650] text-ink2">{row.label}</span>
 
@@ -217,11 +227,29 @@ export function SevenDayCard({ data, variant, onVariantChange }: CardBodyProps) 
                     )}
                   </span>
 
-                  <span className="flex-1" />
+                  <span className="hidden md:block flex-1 min-w-0 truncate text-[11px] text-mut">
+                    {row.day.shortForecast}
+                  </span>
+                  <span className="flex-1 md:hidden" />
 
                   <span className="text-[13px] text-mut">{Math.round(row.low)}&deg;</span>
-                  <TempRangeBar low={row.low} high={row.high} />
+                  <TempRangeBar low={row.low} high={row.high} domainLow={domainLow} domainSpan={domainSpan} />
                   <span className="text-[13px] font-bold text-ink2">{Math.round(row.high)}&deg;</span>
+                  <svg
+                    width="12"
+                    height="12"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="flex-none text-mut"
+                    style={{ transform: isExpanded ? "rotate(180deg)" : "none", transition: "transform .18s" }}
+                    aria-hidden="true"
+                  >
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
                 </button>
 
                 {isExpanded && (
@@ -243,11 +271,11 @@ export function SevenDayCard({ data, variant, onVariantChange }: CardBodyProps) 
           })}
         </div>
       ) : (
-        <div className="flex-1 flex items-stretch mt-2.5 overflow-x-auto" data-hscroll>
+        <div className="flex-1 flex snap-x snap-mandatory items-stretch mt-2.5 overflow-x-auto" data-hscroll>
           {rows.map((row) => (
             <div
               key={row.day.number}
-              className="flex-1 min-w-[74px] flex flex-col items-center justify-evenly gap-1.5 py-3 px-1.5 border-l border-hair"
+              className="snap-start flex-1 min-w-[74px] flex flex-col items-center justify-evenly gap-1.5 py-3 px-1.5 border-l border-hair"
             >
               <span className="text-xs font-bold text-ink2">{row.label}</span>
               <WeatherIcon

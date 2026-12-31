@@ -146,7 +146,7 @@ export function Header({
         <button
           type="button"
           onClick={handleLogoClick}
-          className="flex-shrink-0 cursor-pointer rounded-control focus:outline-none focus-visible:ring-2 focus-visible:ring-link"
+          className="flex min-h-11 min-w-11 flex-shrink-0 items-center justify-center -ml-2 cursor-pointer rounded-control focus:outline-none focus-visible:ring-2 focus-visible:ring-link"
           aria-label="EazyWeather — click for a quack"
         >
           <span className="hidden md:block">
@@ -185,7 +185,7 @@ export function Header({
               setIsGearOpen(false);
               setIsLocationOpen((v) => !v);
             }}
-            className="flex items-center gap-[7px] h-9 px-3 cursor-pointer"
+            className="flex items-center gap-[7px] h-11 px-3 cursor-pointer"
             style={ghostStyle(isLocationOpen, isDark)}
             aria-label="Change location"
             aria-expanded={isLocationOpen}
@@ -240,7 +240,7 @@ export function Header({
               setIsLocationOpen(false);
               setIsGearOpen((v) => !v);
             }}
-            className="w-9 h-9 flex items-center justify-center cursor-pointer"
+            className="w-11 h-11 flex items-center justify-center cursor-pointer"
             style={{ ...ghostStyle(isGearOpen, isDark), color: isGearOpen ? "var(--ink)" : "var(--soft)" }}
             aria-label="Preferences"
             aria-expanded={isGearOpen}
@@ -267,7 +267,7 @@ export function Header({
                     key={opt.value}
                     type="button"
                     onClick={() => setTheme(opt.value)}
-                    className={`flex-1 h-[30px] text-xs font-semibold ${
+                    className={`flex-1 h-11 text-xs font-semibold ${
                       index > 0 ? "border-l border-panelbrd" : ""
                     } ${prefs.theme === opt.value ? "bg-brand text-brandink" : "bg-surface text-soft"}`}
                   >

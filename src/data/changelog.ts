@@ -8,6 +8,22 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: "2.1.0",
+    date: "December 31, 2026",
+    type: "minor",
+    title: "Keyless Radar and Dashboard UX Pass",
+    changes: [
+      "Replaced the RainViewer radar and CARTO basemap with keyless IEM composite radar tiles and OpenStreetMap.",
+      "Rebuilt radar playback with 25 real five-minute frames, smoother crossfades, automatic refresh, map controls, recenter, and expandable fullscreen view.",
+      "Added a location-timezone radar update timestamp and moved the reflectivity legend and attribution below the map.",
+      "Added a next-precipitation line to the hero and station observation time plus visibility and wind-gust details.",
+      "Fixed 7-day temperature range bars, defaulted the 7-day view to Tiles, and added condition text plus disclosure chevrons to the List view.",
+      "Expanded hourly to a full 24 hours with wind speeds, horizontal snap scrolling, and better tablet/mobile behavior.",
+      "Separated Weather Alerts into Warning, Watch, and Advisory classes and added NWS safety instructions.",
+      "Improved mobile and tablet touch targets, text contrast, monthly layout, and expanded radar controls.",
+    ],
+  },
+  {
     version: "2.0.0",
     date: "July 23, 2026",
     type: "major",

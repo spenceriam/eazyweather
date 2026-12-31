@@ -1,71 +1,47 @@
 import { describe, expect, it } from "vitest";
-import { buildFrames, type RainViewerResponse } from "./useRadarFrames";
-
-function pastFrame(time: number) {
-  return { path: `/v2/radar/${time}`, time };
-}
+import { buildFrames, RADAR_FRAME_COUNT, type IemTmsResponse } from "./useRadarFrames";
 
 describe("buildFrames", () => {
-  it("takes only the last 7 past frames plus all nowcast frames", () => {
-    const past = Array.from({ length: 10 }, (_, i) => pastFrame(1000 + i));
-    const nowcast = [pastFrame(2000), pastFrame(2010), pastFrame(2020)];
-    const data: RainViewerResponse = { host: "https://tilecache.rainviewer.com", radar: { past, nowcast } };
-
-    const frames = buildFrames(data);
-
-    expect(frames).toHaveLength(10); // 7 past + 3 nowcast
-    expect(frames.slice(0, 7).every((f) => !f.isForecast)).toBe(true);
-    expect(frames.slice(7).every((f) => f.isForecast)).toBe(true);
-    // Kept the most recent 7 (1003..1009), not the oldest.
-    expect(frames[0].time).toBe(1003);
-    expect(frames[6].time).toBe(1009);
-  });
-
-  it("marks every frame as observed when nowcast is empty", () => {
-    const past = [pastFrame(1000), pastFrame(1001)];
-    const data: RainViewerResponse = { host: "https://tilecache.rainviewer.com", radar: { past, nowcast: [] } };
-
-    const frames = buildFrames(data);
-
-    expect(frames).toHaveLength(2);
-    expect(frames.every((f) => !f.isForecast)).toBe(true);
-  });
-
-  it("keeps all past frames when fewer than 7 are available", () => {
-    const past = [pastFrame(1000), pastFrame(1001), pastFrame(1002)];
-    const data: RainViewerResponse = { radar: { past, nowcast: [] } };
-
-    expect(buildFrames(data)).toHaveLength(3);
-  });
-
-  it("builds a Leaflet-ready tile URL template with literal {z}/{x}/{y} tokens", () => {
-    const data: RainViewerResponse = {
-      host: "https://tilecache.rainviewer.com",
-      radar: { past: [{ path: "/v2/radar/1700000000", time: 1700000000 }], nowcast: [] },
+  it("builds a 2-hour loop of 25 five-minute observed frames ending at the latest IEM layer", () => {
+    const data: IemTmsResponse = {
+      services: [
+        { id: "ridge_uscomp_n0r", layername: "ridge::USCOMP-N0R-202612310315", utc_valid: "2026-12-31T03:15:00Z" },
+        { id: "ridge_uscomp_n0q", layername: "ridge::USCOMP-N0Q-202612310315", utc_valid: "2026-12-31T03:15:00Z" },
+      ],
     };
 
-    const [frame] = buildFrames(data);
-    expect(frame.url).toBe(
-      "https://tilecache.rainviewer.com/v2/radar/1700000000/256/{z}/{x}/{y}/2/1_1.png",
+    const frames = buildFrames(data);
+
+    expect(frames).toHaveLength(RADAR_FRAME_COUNT);
+    expect(frames.every((f) => !f.isForecast)).toBe(true);
+    expect(frames[frames.length - 1].time).toBe(Date.UTC(2026, 11, 31, 3, 15) / 1000);
+    expect(frames[0].time).toBe(frames[frames.length - 1].time - 24 * 5 * 60);
+    expect(frames[1].time - frames[0].time).toBe(5 * 60);
+    expect(frames[0].url).toContain("ridge::USCOMP-N0Q-202612310115/{z}/{x}/{y}.png");
+    expect(frames[frames.length - 1].url).toContain("ridge::USCOMP-N0Q-202612310315/{z}/{x}/{y}.png");
+  });
+
+  it("uses the timestamped IEM tile host and keeps literal Leaflet tokens", () => {
+    const data: IemTmsResponse = {
+      services: [{ id: "ridge_uscomp_n0q", layername: "ridge::USCOMP-N0Q-202601251800" }],
+    };
+
+    const frames = buildFrames(data);
+    expect(frames[0].url).toBe(
+      "https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/ridge::USCOMP-N0Q-202601251600/{z}/{x}/{y}.png",
     );
   });
 
-  it("falls back to the default tilecache host when none is provided", () => {
-    const data: RainViewerResponse = { radar: { past: [{ path: "/v2/radar/1", time: 1 }], nowcast: [] } };
-    expect(buildFrames(data)[0].url).toContain("https://tilecache.rainviewer.com");
-  });
-
-  it("drops frames missing a path or time", () => {
-    const data: RainViewerResponse = {
-      radar: {
-        past: [{ path: "/v2/radar/1", time: 1 }, { path: undefined, time: 2 }, { path: "/v2/radar/3" }],
-        nowcast: [],
-      },
+  it("falls back to any USCOMP-N0Q service when the id is absent", () => {
+    const data: IemTmsResponse = {
+      services: [{ layername: "ridge::USCOMP-N0Q-202607151800" }],
     };
-    expect(buildFrames(data)).toHaveLength(1);
+    expect(buildFrames(data)).toHaveLength(RADAR_FRAME_COUNT);
   });
 
-  it("returns an empty array when radar data is entirely missing", () => {
+  it("returns an empty array for missing or malformed services", () => {
     expect(buildFrames({})).toEqual([]);
+    expect(buildFrames({ services: [] })).toEqual([]);
+    expect(buildFrames({ services: [{ id: "ridge_uscomp_n0q", layername: "bad-layer" }] })).toEqual([]);
   });
 });

@@ -92,10 +92,10 @@ export function AlertsBlock({ alerts }: AlertsBlockProps) {
     );
   }
 
-  // Warnings render before advisories regardless of feed order.
+  // Warnings render before watches before advisories regardless of feed order.
+  const rank = (value: string) => (value === "warning" ? 0 : value === "watch" ? 1 : 2);
   const sortedAlerts = [...visibleAlerts].sort(
-    (a, b) =>
-      (a.severityClass === "warning" ? 0 : 1) - (b.severityClass === "warning" ? 0 : 1),
+    (a, b) => rank(a.severityClass) - rank(b.severityClass),
   );
   const hasVisibleWarning = sortedAlerts.some(
     (alert) => alert.severityClass === "warning",
@@ -115,6 +115,7 @@ export function AlertsBlock({ alerts }: AlertsBlockProps) {
 
   return (
     <div
+      role="alert"
       className={
         hasVisibleWarning
           ? "border border-warnbrd rounded-card overflow-hidden mb-5"
@@ -123,6 +124,7 @@ export function AlertsBlock({ alerts }: AlertsBlockProps) {
     >
       {sortedAlerts.map((alert, index) => {
         const isWarning = alert.severityClass === "warning";
+        const isWatch = alert.severityClass === "watch";
         const isExpanded = expandedIds.has(alert.id);
         const title = alert.event || alert.headline;
         const accent = isWarning ? "var(--warnbadge)" : "var(--advink)";
@@ -146,7 +148,17 @@ export function AlertsBlock({ alerts }: AlertsBlockProps) {
             }
           >
             <div
+              role="button"
+              tabIndex={0}
+              aria-expanded={isExpanded}
               onClick={() => toggleExpanded(alert.id)}
+              onKeyDown={(event) => {
+                if (event.target !== event.currentTarget) return;
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  toggleExpanded(alert.id);
+                }
+              }}
               className={
                 isWarning
                   ? "flex items-center gap-[9px] bg-warnbg flex-wrap cursor-pointer"
@@ -168,10 +180,12 @@ export function AlertsBlock({ alerts }: AlertsBlockProps) {
                 </span>
               ) : (
                 <span
-                  className="text-[9.5px] font-extrabold tracking-[0.08em] text-advink border border-advbdg rounded-control"
+                  className={`text-[9.5px] font-extrabold tracking-[0.08em] text-advink border rounded-control ${
+                    isWatch ? "border-advbdg bg-advbg" : "border-advbdg"
+                  }`}
                   style={{ padding: "2px 7px" }}
                 >
-                  ADVISORY
+                  {isWatch ? "WATCH" : "ADVISORY"}
                 </span>
               )}
               <span
@@ -233,8 +247,8 @@ export function AlertsBlock({ alerts }: AlertsBlockProps) {
                 aria-label={`Hide alert: ${title}`}
                 className={
                   isWarning
-                    ? "w-[26px] h-[26px] flex items-center justify-center rounded-control bg-transparent border-0 cursor-pointer text-warnmut hover:text-warnbadge"
-                    : "w-[26px] h-[26px] flex items-center justify-center rounded-control bg-transparent border-0 cursor-pointer text-advmut hover:text-advink"
+                    ? "w-9 h-9 flex items-center justify-center rounded-control bg-transparent border-0 cursor-pointer text-warnmut hover:text-warnbadge focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--link)]"
+                    : "w-9 h-9 flex items-center justify-center rounded-control bg-transparent border-0 cursor-pointer text-advmut hover:text-advink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--link)]"
                 }
               >
                 <HideIcon />
@@ -250,6 +264,29 @@ export function AlertsBlock({ alerts }: AlertsBlockProps) {
                 }
                 style={{ padding: "13px 16px 15px" }}
               >
+                {alert.instruction && alert.instruction.trim().length > 0 && (
+                  <div className="mb-3" style={{ maxWidth: "880px" }}>
+                    <div
+                      className={
+                        isWarning
+                          ? "text-[11px] font-bold tracking-[0.08em] text-warnink"
+                          : "text-[11px] font-bold tracking-[0.08em] text-advink"
+                      }
+                    >
+                      WHAT TO DO
+                    </div>
+                    <div
+                      className={
+                        isWarning
+                          ? "text-[12.5px] text-warnink whitespace-pre-line mt-1"
+                          : "text-[12.5px] text-advink whitespace-pre-line mt-1"
+                      }
+                      style={{ lineHeight: 1.6 }}
+                    >
+                      {alert.instruction}
+                    </div>
+                  </div>
+                )}
                 <div
                   className={
                     isWarning
