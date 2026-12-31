@@ -8,6 +8,18 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: "2.1.1",
+    date: "December 31, 2026",
+    type: "patch",
+    title: "Faster Post-Deploy Updates and Cleaner Hourly Forecast",
+    changes: [
+      "Stopped stale service-worker caches and HTML caching from briefly showing the previous deployment after an update.",
+      "Added no-store cache headers for the app shell and cleared legacy service-worker caches before boot.",
+      "Replaced the transient weather-unavailable hero state with a clear loading state during initial weather requests.",
+      "Restored the cleaner 14-hour forecast strip, removed per-hour wind-speed noise, and renamed the card to Next 14 hours.",
+    ],
+  },
+  {
     version: "2.1.0",
     date: "December 31, 2026",
     type: "minor",

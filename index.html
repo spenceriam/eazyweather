@@ -5,6 +5,28 @@
         <link rel="icon" type="image/png" href="/duck_favicon.png" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
+        <!-- Remove legacy service workers and their caches before the app boots so a stale shell cannot win a reload. -->
+        <script>
+            (function () {
+                try {
+                    if ("serviceWorker" in navigator) {
+                        navigator.serviceWorker.getRegistrations().then(function (registrations) {
+                            registrations.forEach(function (registration) {
+                                registration.unregister();
+                            });
+                        });
+                    }
+                    if ("caches" in window) {
+                        caches.keys().then(function (keys) {
+                            keys.forEach(function (key) {
+                                caches.delete(key);
+                            });
+                        });
+                    }
+                } catch (e) {}
+            })();
+        </script>
+
         <!-- Primary Meta Tags -->
         <title>EazyWeather | Local Weather Forecast, Radar, and Alerts</title>
         <meta

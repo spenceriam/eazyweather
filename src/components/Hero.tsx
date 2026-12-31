@@ -8,6 +8,8 @@ interface HeroProps {
   isDaytime: boolean;
   timezone: string;
   hourlyForecast?: HourlyForecast[];
+  /** Initial weather request is still in flight. */
+  isLoading?: boolean;
   /** Non-US coverage gap: hero shows the "No forecast yet" variant instead of numbers. */
   coverageGap?: boolean;
 }
@@ -125,7 +127,7 @@ function nextPrecipSummary(hours: HourlyForecast[], timezone: string): string | 
  * art on the far side of a centered group (96px gap on desktop). NWS station
  * observations arrive in Celsius — everything shown here is converted to F.
  */
-export function Hero({ currentConditions, isDaytime, timezone, hourlyForecast = [], coverageGap = false }: HeroProps) {
+export function Hero({ currentConditions, isDaytime, timezone, hourlyForecast = [], isLoading = false, coverageGap = false }: HeroProps) {
   const isDark = useIsDarkTheme();
 
   const family = currentConditions
@@ -181,6 +183,9 @@ export function Hero({ currentConditions, isDaytime, timezone, hourlyForecast = 
       parts.push(tail);
     }
     sub = parts.join(" · ");
+  } else if (!coverageGap && isLoading) {
+    label = "Loading weather…";
+    sub = "Fetching current conditions and forecast";
   } else if (!coverageGap) {
     // No conditions at all, or a QC-failed null temperature — either way,
     // never fabricate a number.
