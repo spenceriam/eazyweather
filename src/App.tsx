@@ -514,6 +514,7 @@ function AppShell() {
           isDaytime={isDaytime}
           timezone={prefs.timezone}
           hourlyForecast={hourlyForecast}
+          isLoading={!hasWeatherLoaded && !error}
           coverageGap={Boolean(coverageNotice)}
         />
       </div>
